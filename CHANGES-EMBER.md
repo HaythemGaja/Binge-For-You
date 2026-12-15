@@ -203,3 +203,212 @@ verification was stubbed).
   real file picking, and real `localStorage` quotas were tested only through
   stubs with equivalent logic, not against browser implementations.
 - Accessibility beyond the restated notes above was not audited.
+
+---
+
+# Second pass — fresh eyes (appended)
+
+Repo re-read in full after the first pass: `index.html` (now 1,234 lines),
+`README.md`, and the first-pass section above. The first-pass fixes were not
+redone; each was spot-checked instead (escaping, `NaN` guard, dedup,
+onboarding baseline pages 1 and 2, dead TF-IDF absence — see Tests). A final
+audit of every `innerHTML` assignment in the patched file found only static
+strings, the numeric filter count, the numeric seed index, and values passed
+through `escapeHtml`, so no new XSS sink was found. No redesign, no new
+feature, and no layout or content change was made beyond the fixes below.
+Nothing was committed or pushed, and no emulator was started.
+
+## Fixes applied in `index.html` (second pass)
+
+1. **Explore chart tabs could show the wrong chart (fixed).** `loadExplore`
+   had the same stale-response race the first pass fixed for search and
+   details credits, but no guard for itself: clicking two chart tabs quickly
+   let the slower earlier response overwrite `exploreData` and the grid of
+   the tab the user actually picked, and a stale completion hid the loader
+   early. Responses, the error message, and the loader hide now apply only
+   when the finished request is still the current explore type.
+
+2. **Saved items and weight values were still trusted one level down
+   (fixed).** The first pass coerced top-level field types in `loadState`,
+   but an item inside `seedItems`, `watched`, `watchLater`, `rawApiData`, or
+   `interactionHistory` could still be missing `genres`, hold a non-string
+   `id`, or carry non-string genre entries — then `contentBasedScore`,
+   `renderFeed`, and `openDetails` threw on `.forEach`/`.includes`. Weight
+   values were likewise unchecked: a stored `"abc"` weight poisoned every
+   score to `NaN`, a numeric `sourceMap` value crashed `source.includes(...)`
+   during scoring, and a string `modelVersion` became `NaN` on the next
+   retrain increment. `loadState` now drops malformed items, strips
+   non-string genre entries, keeps only finite numeric weights, keeps only
+   string `sourceMap` values and string id-set entries, and resets a
+   non-numeric `modelVersion` to 1. Because backup import reloads through
+   `loadState`, imported files get the same sanitization.
+
+3. **`extractThemes` crashed on non-string descriptions (fixed).** It guarded
+   only falsy input, so a truthy non-string `description` (for example a
+   number in an imported or stored item) threw on `.toLowerCase()`. It now
+   returns `[]` for any non-string input.
+
+4. **One failing endpoint discarded good baseline results (fixed).**
+   `fetchBaselineContent`, `injectFreshContent`, and `fetchWorksByPerson`
+   mapped `data[0].results` / `data[1].results` unguarded, so API error JSON
+   without a `results` array threw and threw away the valid endpoint's items
+   too (the first pass had guarded only `loadExplore`). All three now fall
+   back to an empty array per endpoint.
+
+5. **`refreshFeedOnly` built a CSS selector from the item id (fixed).** It
+   interpolated the id into `[data-id="..."]`; an id containing a quote (only
+   possible from imported or stored items, which are validated as strings,
+   not as safe identifiers) made `querySelector` throw and aborted
+   `addToWatchLater` / `markWatchedAndTrain` mid-action. Cards are now found
+   by scanning `data-id` values, so any string id is safe.
+
+6. **Export could silently export stale state (fixed).** `exportData` read
+   `localStorage` directly. When a save had failed on quota (the case the
+   first-pass quota alert tells the user to recover from by exporting), the
+   export contained the older stored state, or the "No data to export yet"
+   alert when nothing had ever saved, even though fresh in-memory state
+   existed. Export now serializes the same in-memory fields `saveState`
+   writes.
+
+7. **File input stayed populated after a read error (fixed).** `importData`
+   cleared the input on the load path (first pass) but not on `reader.onerror`,
+   so re-picking the same file after a failed read fired no `change` event.
+   The error path now clears it too.
+
+8. **Wipe left paging and explore leftovers behind (fixed).** `resetProfile`
+   cleared the stored state and lists but kept `renderedIds`, `currentPage`,
+   `visibleCount`, `exploreData`, and the loading flags. The next session in
+   the same tab could resume paging from a stale page number or show
+   pre-wipe explore results on the Explore tab. All are now reset.
+
+9. **TMDB ids were interpolated into URLs unencoded (fixed).** The first pass
+   noted this and left it, since it is not script injection. `rawId` now goes
+   through `encodeURIComponent` at all three fetch sites (details credits,
+   training credits, recommendations), as does `personId` in
+   `fetchWorksByPerson`, so a malformed stored id cannot reshape the request
+   path.
+
+10. **`normalizeItem` assumed a numeric `vote_average` (fixed).** A truthy
+    non-numeric value threw on `.toFixed(1)` and cost the caller its whole
+    batch. The vote is now parsed with `parseFloat` and non-finite values
+    fall back to `"0.0"`.
+
+11. **Details image became the literal URL `null` (fixed).** `openDetails`
+    assigned `item.image` unconditionally, so an item with no image (possible
+    from stored lists) requested a poster path of `null`. The `src` attribute
+    is now removed when there is no image and set when there is.
+
+12. **Active feed tab kept the inactive text colour class (fixed).**
+    `setPhase` resets every nav button to a class list containing
+    `text-zinc-400`, then the Matches and Explore branches remove that class
+    when activating their tab but the feed branches (For You, Movies, TV)
+    only added `text-white`, leaving both classes on the active tab. The
+    feed branches now remove `text-zinc-400` like the others. No screenshot
+    was taken; this is verified at the class level only.
+
+13. **Icon-only buttons had no accessible name (fixed).** The header search,
+    filters, mood-slider, and settings buttons, the filters, search-back,
+    vibes, settings, and details close buttons, the seed-remove button, and
+    the search-result add button were icon-only with no label. Each now has
+    an `aria-label`. The Explore card image also gained the same
+    `alt` text the feed and matches cards already had. These attributes do
+    not change visible layout or content.
+
+CRLF line endings in `index.html` were preserved again (0 bare LF after the
+edits). `README.md` is untouched. Nothing was removed in this pass.
+
+## Found but not fixed, with mechanism
+
+- **TMDB API key embedded in the page, and unpinned CDN scripts without SRI:**
+  unchanged from the first pass, for the same reasons (a static page with no
+  server must call TMDB from the browser; pinning is a dependency change).
+  Restated, not redone.
+- **Saved state grows without bound:** unchanged from the first pass. The
+  load-time sanitization in fix 2 bounds the shape of stored data, not its
+  size, and pruning remains a product decision.
+- **Feed reshuffle from scoring jitter, diluted theme cosine, last-writer
+  `sourceMap` bonus, and unfiltered infinite-scroll page check:** all
+  unchanged from the first pass and restated here only so this section is
+  complete on its own. Pagination was again left alone because it needs a
+  real scrolling browser to exercise.
+- **`removeFromLists` reverses training with the rate stored at train time.**
+  After a retrain, weights were recomputed with the retrain's own learning
+  rate, but removal subtracts each history entry's original stored `rate`,
+  so the reversal no longer matches the weights actually applied and can
+  leave a residue (including for seeds, whose retrain bonus is added from
+  `seedItems` separately). A correct fix means recomputing weights from the
+  remaining history on removal instead of subtracting — a behaviour change
+  to ranking that was not smuggled into this pass.
+- **Retrain counts seeds twice.** Onboarding trains each seed through
+  `markWatchedAndTrain` (history entry plus genre/theme weights), and
+  `retrainModel` then applies both the history entries and a separate seed
+  bonus (`+6` genre / `+3` theme) for the same titles. Whether seeds should
+  weigh extra is a product decision; left as-is and disclosed.
+- **`crewWeights` are built but never read by scoring.** Credits training
+  accumulates crew weights and triggers `fetchWorksByPerson` at weight 2,
+  and the resulting items score through the `sourceMap` bonus, so the
+  feature works; the stored weights themselves feed no score.
+- **`saveState` collapses every phase to `foryou` or `onboarding`.** Reloads
+  therefore always land on the feed or onboarding, never back on Explore,
+  Matches, Movies, or TV. Pre-existing behaviour; changing it alters restore
+  behaviour and was left alone.
+- **A baseline fetch in flight can make retrain skip its refresh.**
+  `fetchBaselineContent` returns immediately while `isLoading` is set (for
+  example by `injectFreshContent` on load), so retrainModel's sequential
+  baseline fetches can silently no-op and retrain proceeds on existing data.
+  Harmless but silent; left alone.
+- **Restated small items, unchanged:** pinch zoom disabled by the viewport
+  meta; vibe sliders apply on `change`; the details image markup still
+  starts with an empty `src` before the first set (fix 11 covers the
+  null-image case at open time); the learning-indicator timer can hide
+  early when actions overlap; `modelVersion` is stored but never branched
+  on.
+
+## Tests and verification (exact results)
+
+There is still no test harness, build system, or package manifest in this
+repo, so none was added to the tree. Verification used a throwaway Node
+harness outside the tree (`/tmp/probe2.js`) that loads the patched inline
+script in a VM with stubbed DOM, `localStorage`, `fetch`, `Blob`,
+`IntersectionObserver`, and `FileReader`, then drives the real `app` object.
+
+- `node --check` on the extracted inline script: **pass**.
+- Probe run (final, only run): **68 pass, 0 fail, exit 0.** The 68 assertions
+  are all executed (the harness contains exactly 68 assertion calls and no
+  loops over them). Coverage: first-pass regressions (escaping, `NaN` guard
+  from empty weights, watched dedup with weights applied once, onboarding
+  fetching baseline pages 1 and 2, dead TF-IDF absence); second-pass pins —
+  `extractThemes` on number and null input; `normalizeItem` rating fallback
+  and rounding; `loadState` sanitization (17 assertions: item dropping,
+  genre-entry stripping, weight dropping and numeric-string coercion,
+  `sourceMap` and id-set filtering, `modelVersion` reset); baseline,
+  fresh-content, and person-works fetches keeping the valid endpoint when
+  the other returns error JSON; the explore stale-response race (current
+  data kept, loader state correct); `refreshFeedOnly` with a quote-bearing
+  id (no throw, card faded and removed); export from memory with empty
+  storage; import read-error input clearing; reset paging and explore
+  leftovers; `rawId` encoding at credits and recommendations call sites;
+  details image set and removed cases; active-tab class state; and source
+  pins for the new `aria-label` attributes, the three card `alt` texts, and
+  the three `encodeURIComponent(item.rawId)` sites.
+
+Build result, plainly: **there is no build to run.** The repo has no package
+manifest, bundler, or test command; the page runs directly from `index.html`
+with CDN scripts. Nothing was faked: no browser was opened, no emulator was
+started, and the live TMDB API and CDNs were not contacted (all network in
+verification was stubbed).
+
+## Unverified, plainly
+
+- Visual layout, mobile rendering, and real-browser behaviour were **not**
+  exercised. There is no screenshot or browser evidence for this pass; the
+  active-tab colour fix (fix 12) and the new `aria-label` attributes are
+  verified only at the DOM and source level.
+- Live TMDB responses, including whether the embedded key is currently valid
+  and how error JSON behaves in production, were **not** tested.
+- CDN availability and the Tailwind runtime were **not** tested.
+- Real scrolling (`IntersectionObserver` paging), real file picking, and
+  real `localStorage` quotas were tested only through stubs with equivalent
+  logic, not against browser implementations.
+- Screen-reader behaviour of the new labels was not tested with assistive
+  technology; only their presence in the markup is pinned.

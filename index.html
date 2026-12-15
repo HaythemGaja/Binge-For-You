@@ -37,16 +37,16 @@
             <button onclick="app.toggleGridSize()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0" title="Change Card Size">
                 <i class="ph-bold ph-squares-four text-lg"></i>
             </button>
-            <button onclick="app.openSearch()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0">
+            <button onclick="app.openSearch()" aria-label="Search" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0">
                 <i class="ph-bold ph-magnifying-glass text-lg"></i>
             </button>
-            <button onclick="app.openFilters()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0">
+            <button onclick="app.openFilters()" aria-label="Filters" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0">
                 <i class="ph-bold ph-funnel text-lg"></i>
             </button>
-            <button onclick="app.openVibes()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0 hidden sm:flex">
+            <button onclick="app.openVibes()" aria-label="Mood sliders" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0 hidden sm:flex">
                 <i class="ph-bold ph-sliders text-lg"></i>
             </button>
-            <button onclick="app.openSettings()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0 hidden sm:flex">
+            <button onclick="app.openSettings()" aria-label="Settings" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0 hidden sm:flex">
                 <i class="ph-bold ph-gear text-lg"></i>
             </button>
 
@@ -63,7 +63,7 @@
     </header>
 
     <div id="filters-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
-        <button onclick="app.closeFilters()" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
+        <button onclick="app.closeFilters()" aria-label="Close filters" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
         <h2 class="text-3xl font-extrabold mb-2 text-white">Feed Filters</h2>
         <p class="text-zinc-400 text-sm mb-8 text-center max-w-sm">Narrow down your personalized AI recommendations.</p>
         
@@ -99,7 +99,7 @@
 
     <div id="search-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-4 pt-10 fade-in">
         <div class="flex items-center gap-3 mb-6 w-full max-w-2xl mx-auto">
-            <button onclick="app.closeSearch()" class="p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-arrow-left text-2xl"></i></button>
+            <button onclick="app.closeSearch()" aria-label="Back" class="p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-arrow-left text-2xl"></i></button>
             <div class="flex-1 relative">
                 <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500"></i>
                 <input id="search-input" type="text" placeholder="Search a title to train the AI..." class="w-full bg-zinc-900 border border-zinc-700 rounded-full py-3 pl-11 pr-4 text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 transition-colors">
@@ -109,7 +109,7 @@
     </div>
 
     <div id="vibes-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
-        <button onclick="app.closeVibes()" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
+        <button onclick="app.closeVibes()" aria-label="Close mood sliders" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
         <h2 class="text-3xl font-extrabold mb-2 text-white">Mood Sliders</h2>
         <div class="w-full max-w-md space-y-8 bg-zinc-900 p-8 rounded-2xl border border-zinc-800 mt-6">
             <div>
@@ -125,7 +125,7 @@
     </div>
 
     <div id="settings-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
-        <button onclick="app.closeSettings()" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
+        <button onclick="app.closeSettings()" aria-label="Close settings" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
         <h2 class="text-3xl font-extrabold mb-8 text-white">Data & Learning</h2>
         <div class="w-full max-w-md space-y-4 bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
             <button onclick="app.retrainModel()" class="w-full py-3.5 bg-indigo-600 text-white hover:bg-indigo-500 rounded-xl font-bold flex items-center justify-center gap-2 border border-indigo-500/30 transition-colors mb-4"><i class="ph-bold ph-brain"></i> Retrain AI Model</button>
@@ -144,7 +144,7 @@
             <div class="relative h-48 sm:h-56 w-full bg-zinc-800 shrink-0">
                 <img id="details-img" src="" class="w-full h-full object-cover opacity-60">
                 <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent"></div>
-                <button onclick="app.closeDetails()" class="absolute top-4 right-4 w-8 h-8 bg-black/50 backdrop-blur rounded-full flex items-center justify-center text-white"><i class="ph-bold ph-x"></i></button>
+                <button onclick="app.closeDetails()" aria-label="Close details" class="absolute top-4 right-4 w-8 h-8 bg-black/50 backdrop-blur rounded-full flex items-center justify-center text-white"><i class="ph-bold ph-x"></i></button>
                 <div class="absolute bottom-4 left-4 right-4">
                     <h2 id="details-title" class="text-2xl font-bold line-clamp-1 drop-shadow-md">Title</h2>
                     <p class="text-zinc-300 text-sm"><span id="details-year">2024</span> • <span id="details-type">TV Show</span> • ★ <span id="details-rating">8.0</span></p>
@@ -485,15 +485,19 @@
                         const data = JSON.parse(saved);
                         const asArray = (v) => Array.isArray(v) ? v : [];
                         const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
-                        this.seedItems = asArray(data.seedItems); this.genreWeights = asObject(data.genreWeights); this.themeWeights = asObject(data.themeWeights); this.crewWeights = asObject(data.crewWeights);
-                        this.crewNames = asObject(data.crewNames); this.fetchedCrew = new Set(asArray(data.fetchedCrew)); this.sourceMap = asObject(data.sourceMap); this.swipedIds = new Set(asArray(data.swipedIds));
+                        const asWeights = (v) => { const o = asObject(v); const out = {}; Object.keys(o).forEach(k => { const n = Number(o[k]); if (Number.isFinite(n)) out[k] = n; }); return out; };
+                        const asStringMap = (v) => { const o = asObject(v); const out = {}; Object.keys(o).forEach(k => { if (typeof o[k] === 'string') out[k] = o[k]; }); return out; };
+                        const cleanItem = (i) => (i && typeof i === 'object' && !Array.isArray(i) && typeof i.id === 'string' && Array.isArray(i.genres)) ? { ...i, genres: i.genres.filter(g => typeof g === 'string') } : null;
+                        const cleanItems = (v) => asArray(v).map(cleanItem).filter(Boolean);
+                        this.seedItems = cleanItems(data.seedItems); this.genreWeights = asWeights(data.genreWeights); this.themeWeights = asWeights(data.themeWeights); this.crewWeights = asWeights(data.crewWeights);
+                        this.crewNames = asObject(data.crewNames); this.fetchedCrew = new Set(asArray(data.fetchedCrew).filter(x => typeof x === 'string')); this.sourceMap = asStringMap(data.sourceMap); this.swipedIds = new Set(asArray(data.swipedIds).filter(x => typeof x === 'string'));
                         
                         // Migrate legacy 'liked' array if exists
-                        this.watched = asArray(data.watched || data.liked); 
-                        this.watchLater = asArray(data.watchLater);
+                        this.watched = cleanItems(data.watched || data.liked); 
+                        this.watchLater = cleanItems(data.watchLater);
                         
-                        this.rawApiData = asArray(data.rawApiData); this.lastDecayDate = typeof data.lastDecayDate === 'number' ? data.lastDecayDate : Date.now();
-                        this.interactionHistory = asArray(data.interactionHistory); this.modelVersion = data.modelVersion || 1;
+                        this.rawApiData = cleanItems(data.rawApiData); this.lastDecayDate = typeof data.lastDecayDate === 'number' ? data.lastDecayDate : Date.now();
+                        this.interactionHistory = asArray(data.interactionHistory).filter(h => h && typeof h === 'object' && cleanItem(h.item)).map(h => ({ ...h, item: cleanItem(h.item) })); this.modelVersion = (typeof data.modelVersion === 'number' && Number.isFinite(data.modelVersion)) ? data.modelVersion : 1;
                         this.gridSize = data.gridSize || 'normal';
                         this.updateBadge();
                         this.processNaturalDecay(); 
@@ -544,8 +548,8 @@
                     const data = await Promise.all(responses.map(res => res.json()));
                     
                     const combinedData = [
-                        ...data[0].results.map(item => this.normalizeItem(item, "Movie")), 
-                        ...data[1].results.map(item => this.normalizeItem(item, "TV Show"))
+                        ...(data[0].results || []).map(item => this.normalizeItem(item, "Movie")), 
+                        ...(data[1].results || []).map(item => this.normalizeItem(item, "TV Show"))
                     ].filter(item => item.image && item.description.length > 20);
                     
                     const existingIds = new Set(this.rawApiData.map(i => i.id));
@@ -583,8 +587,13 @@
                 }, 1000);
             },
             exportData: function() {
-                const dataStr = localStorage.getItem('bingeForYouState');
-                if(!dataStr) { alert('No data to export yet.'); return; }
+                const dataStr = JSON.stringify({
+                    seedItems: this.seedItems, genreWeights: this.genreWeights, themeWeights: this.themeWeights, crewWeights: this.crewWeights,
+                    crewNames: this.crewNames, fetchedCrew: Array.from(this.fetchedCrew), sourceMap: this.sourceMap, swipedIds: Array.from(this.swipedIds),
+                    watchLater: this.watchLater, watched: this.watched, rawApiData: this.rawApiData, lastDecayDate: this.lastDecayDate,
+                    interactionHistory: this.interactionHistory, modelVersion: this.modelVersion, gridSize: this.gridSize,
+                    phase: this.phase === 'onboarding' ? 'onboarding' : 'foryou'
+                });
                 const blob = new Blob([dataStr], {type: "application/json"});
                 const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `BingeForYou_Backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
             },
@@ -604,7 +613,7 @@
                     } catch(err) { alert("Invalid backup file."); }
                     event.target.value = '';
                 };
-                reader.onerror = () => alert("Invalid backup file.");
+                reader.onerror = () => { alert("Invalid backup file."); event.target.value = ''; };
                 reader.readAsText(file);
             },
 
@@ -639,9 +648,9 @@
                         if(this.exploreData.length === 0) this.loadExplore('trending_day');
                     } else {
                         this.els.feedContainer.classList.remove('hidden');
-                        if (newPhase === 'foryou') { this.els.navForYou.classList.add('bg-zinc-700', 'text-white'); this.els.feedTitle.textContent = "Recommended For You"; }
-                        else if (newPhase === 'movies') { this.els.navMovies.classList.add('bg-zinc-700', 'text-white'); this.els.feedTitle.textContent = "Movies For You"; }
-                        else if (newPhase === 'tvshows') { this.els.navTvShows.classList.add('bg-zinc-700', 'text-white'); this.els.feedTitle.textContent = "TV Shows For You"; }
+                        if (newPhase === 'foryou') { this.els.navForYou.classList.add('bg-zinc-700', 'text-white'); this.els.navForYou.classList.remove('text-zinc-400'); this.els.feedTitle.textContent = "Recommended For You"; }
+                        else if (newPhase === 'movies') { this.els.navMovies.classList.add('bg-zinc-700', 'text-white'); this.els.navMovies.classList.remove('text-zinc-400'); this.els.feedTitle.textContent = "Movies For You"; }
+                        else if (newPhase === 'tvshows') { this.els.navTvShows.classList.add('bg-zinc-700', 'text-white'); this.els.navTvShows.classList.remove('text-zinc-400'); this.els.feedTitle.textContent = "TV Shows For You"; }
                         
                         this.visibleCount = 20; 
                         this.renderFeed();
@@ -708,9 +717,10 @@
                     if(type.startsWith('top_rated')) uniqueResults.sort((a,b) => parseFloat(b.rating) - parseFloat(a.rating));
                     else uniqueResults.sort((a,b) => b.popularity - a.popularity);
 
+                    if (this.currentExploreType !== type) return;
                     this.exploreData = uniqueResults;
                     this.renderExplore();
-                } catch(e) { console.error("Explore fetch failed", e); this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-500 py-10 col-span-full">Could not load charts. Check your connection, then tap a chart tab to retry.</p>'; } finally { this.els.exploreLoader.classList.add('hidden'); }
+                } catch(e) { console.error("Explore fetch failed", e); if (this.currentExploreType === type) this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-500 py-10 col-span-full">Could not load charts. Check your connection, then tap a chart tab to retry.</p>'; } finally { if (this.currentExploreType === type) this.els.exploreLoader.classList.add('hidden'); }
             },
             renderExplore: function() {
                 this.els.exploreGrid.innerHTML = '';
@@ -722,7 +732,7 @@
                     div.onclick = () => this.openDetails(item, 'explore');
                     div.innerHTML = `
                         <div class="aspect-[2/3] bg-zinc-800 relative overflow-hidden">
-                            <img src="${this.escapeHtml(item.image)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
+                            <img src="${this.escapeHtml(item.image)}" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
                             <div class="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
                                 <i class="${item.type === 'Movie' ? 'ph-fill ph-film-strip' : 'ph-fill ph-television'}"></i> ${item.type === 'Movie' ? 'Movie' : 'TV'}
                             </div>
@@ -749,7 +759,7 @@
                     this.seedItems.forEach((item, index) => {
                         const div = document.createElement('div');
                         div.className = "flex justify-between items-center bg-zinc-800 p-2 pr-4 rounded-lg border border-zinc-700 fade-in";
-                        div.innerHTML = `<div class="flex items-center gap-3"><img src="${this.escapeHtml(item.image)}" class="w-8 h-10 object-cover rounded shadow"><div><h4 class="text-sm font-bold leading-tight line-clamp-1">${this.escapeHtml(item.title)}</h4><p class="text-[10px] text-zinc-400">${this.escapeHtml(item.year)}</p></div></div><button onclick="app.removeSeed(${index})" class="text-zinc-500 hover:text-red-400 transition-colors"><i class="ph-bold ph-trash"></i></button>`;
+                        div.innerHTML = `<div class="flex items-center gap-3"><img src="${this.escapeHtml(item.image)}" class="w-8 h-10 object-cover rounded shadow"><div><h4 class="text-sm font-bold leading-tight line-clamp-1">${this.escapeHtml(item.title)}</h4><p class="text-[10px] text-zinc-400">${this.escapeHtml(item.year)}</p></div></div><button onclick="app.removeSeed(${index})" aria-label="Remove seed" class="text-zinc-500 hover:text-red-400 transition-colors"><i class="ph-bold ph-trash"></i></button>`;
                         this.els.seedList.appendChild(div);
                     });
                 }
@@ -790,7 +800,7 @@
                     const div = document.createElement('div');
                     div.className = "flex gap-4 p-3 bg-zinc-900/80 rounded-xl border border-zinc-800 items-center cursor-pointer hover:border-indigo-500 hover:bg-zinc-900 transition-colors shrink-0";
                     div.onclick = () => this.selectSearchResult(item);
-                    div.innerHTML = `<img src="${IMAGE_BASE_URL}${this.escapeHtml(item.poster_path)}" class="w-12 h-16 object-cover rounded-md shadow-md"><div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-white truncate">${this.escapeHtml(item.title || item.name)}</h4><p class="text-xs text-zinc-400">${this.escapeHtml((item.release_date || item.first_air_date || 'N/A').substring(0,4))} • ${item.media_type === 'tv' ? 'TV Show' : 'Movie'}</p></div><button class="w-10 h-10 rounded-full bg-zinc-800 text-indigo-400 flex items-center justify-center shrink-0 border border-zinc-700"><i class="ph-bold ph-plus text-lg"></i></button>`;
+                    div.innerHTML = `<img src="${IMAGE_BASE_URL}${this.escapeHtml(item.poster_path)}" class="w-12 h-16 object-cover rounded-md shadow-md"><div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-white truncate">${this.escapeHtml(item.title || item.name)}</h4><p class="text-xs text-zinc-400">${this.escapeHtml((item.release_date || item.first_air_date || 'N/A').substring(0,4))} • ${item.media_type === 'tv' ? 'TV Show' : 'Movie'}</p></div><button aria-label="Add" class="w-10 h-10 rounded-full bg-zinc-800 text-indigo-400 flex items-center justify-center shrink-0 border border-zinc-700"><i class="ph-bold ph-plus text-lg"></i></button>`;
                     this.els.searchResults.appendChild(div);
                 });
             },
@@ -822,7 +832,7 @@
             // --- DETAILS & UNTRAINING ---
             openDetails: function(item, sourceTab) {
                 this.activeDetailsItem = item;
-                this.els.dImg.src = item.image; this.els.dTitle.textContent = item.title; this.els.dYear.textContent = item.year; this.els.dType.textContent = item.type; this.els.dRating.textContent = item.rating; this.els.dDesc.textContent = item.description;
+                if (item.image) { this.els.dImg.src = item.image; } else { this.els.dImg.removeAttribute('src'); } this.els.dTitle.textContent = item.title; this.els.dYear.textContent = item.year; this.els.dType.textContent = item.type; this.els.dRating.textContent = item.rating; this.els.dDesc.textContent = item.description;
                 this.els.dGenres.innerHTML = '';
                 this.els.dCredits.innerHTML = '';
                 
@@ -831,7 +841,7 @@
                     this.els.dGenres.appendChild(span);
                 });
 
-                fetch(`${BASE_URL}/${item.type === 'Movie' ? 'movie' : 'tv'}/${item.rawId}/credits?api_key=${TMDB_API_KEY}`)
+                fetch(`${BASE_URL}/${item.type === 'Movie' ? 'movie' : 'tv'}/${encodeURIComponent(item.rawId)}/credits?api_key=${TMDB_API_KEY}`)
                     .then(res => res.json())
                     .then(data => {
                         let crewText = "";
@@ -966,14 +976,14 @@
             // --- ALGORITHM & BRAIN ---
             escapeHtml: function(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); },
             extractThemes: function(text) { 
-                if (!text) return []; 
+                if (typeof text !== 'string' || !text) return []; 
                 const words = text.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/); 
                 return Array.from(new Set(words.filter(w => w.length > 3 && !STOP_WORDS.has(w)))); 
             },
             fetchAndProcessCredits: async function(item) {
                 const type = item.type === "Movie" ? "movie" : "tv";
                 try {
-                    const res = await fetch(`${BASE_URL}/${type}/${item.rawId}/credits?api_key=${TMDB_API_KEY}`);
+                    const res = await fetch(`${BASE_URL}/${type}/${encodeURIComponent(item.rawId)}/credits?api_key=${TMDB_API_KEY}`);
                     const data = await res.json();
                     const crew = [];
                     if (data.crew) data.crew.filter(c => c.job === 'Director' || c.job === 'Executive Producer').forEach(d => crew.push({ id: d.id, name: d.name }));
@@ -993,15 +1003,15 @@
             fetchWorksByPerson: async function(personId, personName) {
                 try {
                     const endpoints = [
-                        fetch(`${BASE_URL}/discover/movie?api_key=${TMDB_API_KEY}&with_people=${personId}&sort_by=popularity.desc`),
-                        fetch(`${BASE_URL}/discover/tv?api_key=${TMDB_API_KEY}&with_people=${personId}&sort_by=popularity.desc`)
+                        fetch(`${BASE_URL}/discover/movie?api_key=${TMDB_API_KEY}&with_people=${encodeURIComponent(personId)}&sort_by=popularity.desc`),
+                        fetch(`${BASE_URL}/discover/tv?api_key=${TMDB_API_KEY}&with_people=${encodeURIComponent(personId)}&sort_by=popularity.desc`)
                     ];
                     const responses = await Promise.all(endpoints);
                     const data = await Promise.all(responses.map(res => res.json()));
                     const reason = `Features a favorite cast/crew member: ${personName}`;
                     const newItems = [
-                        ...data[0].results.map(i => this.normalizeItem(i, "Movie", reason)),
-                        ...data[1].results.map(i => this.normalizeItem(i, "TV Show", reason))
+                        ...(data[0].results || []).map(i => this.normalizeItem(i, "Movie", reason)),
+                        ...(data[1].results || []).map(i => this.normalizeItem(i, "TV Show", reason))
                     ].filter(i => i.image);
                     
                     this.rawApiData.push(...newItems);
@@ -1020,19 +1030,20 @@
                 if (type === 'Movie') year = (item.release_date || "N/A").substring(0, 4);
                 else year = (item.last_air_date || item.first_air_date || "N/A").substring(0, 4);
                 
+                const vote = parseFloat(item.vote_average);
                 return { 
                     id: id, rawId: item.id, title: item.title || item.name, type: type, year: year,
                     genres: (item.genre_ids || []).map(gid => GENRE_MAP[gid]).filter(Boolean), 
                     description: item.overview || "No description available.", 
                     image: item.poster_path ? `${IMAGE_BASE_URL}${item.poster_path}` : null, 
-                    rating: item.vote_average ? item.vote_average.toFixed(1) : "0.0",
+                    rating: Number.isFinite(vote) ? vote.toFixed(1) : "0.0",
                     popularity: item.popularity || 0
                 };
             },
             fetchDeepDive: async function(item, explicitReason) {
                 const type = item.type === "Movie" ? "movie" : "tv";
                 try {
-                    const res = await fetch(`${BASE_URL}/${type}/${item.rawId}/recommendations?api_key=${TMDB_API_KEY}`);
+                    const res = await fetch(`${BASE_URL}/${type}/${encodeURIComponent(item.rawId)}/recommendations?api_key=${TMDB_API_KEY}`);
                     const data = await res.json();
                     if (data.results) {
                         const newRecs = data.results.slice(0, 15).map(rec => this.normalizeItem(rec, item.type, explicitReason)).filter(rec => rec.image);
@@ -1046,7 +1057,7 @@
                     const endpoints = [fetch(`${BASE_URL}/trending/movie/week?api_key=${TMDB_API_KEY}&page=${page}`), fetch(`${BASE_URL}/trending/tv/week?api_key=${TMDB_API_KEY}&page=${page}`)];
                     const responses = await Promise.all(endpoints);
                     const data = await Promise.all(responses.map(res => res.json()));
-                    const combinedData = [...data[0].results.map(item => this.normalizeItem(item, "Movie")), ...data[1].results.map(item => this.normalizeItem(item, "TV Show"))].filter(item => item.image && item.description.length > 20);
+                    const combinedData = [...(data[0].results || []).map(item => this.normalizeItem(item, "Movie")), ...(data[1].results || []).map(item => this.normalizeItem(item, "TV Show"))].filter(item => item.image && item.description.length > 20);
                     this.rawApiData.push(...combinedData);
                 } catch (err) {} finally { this.isLoading = false; }
             },
@@ -1159,7 +1170,8 @@
                 });
             },
             refreshFeedOnly: function(itemId) {
-                const card = this.els.feedGrid.querySelector(`[data-id="${itemId}"]`);
+                let card = null;
+                this.els.feedGrid.querySelectorAll('[data-id]').forEach(c => { if (c.dataset && c.dataset.id === itemId) card = c; });
                 if (card) { card.style.transition = 'all 0.3s ease'; card.classList.remove('opacity-100', 'scale-100'); card.classList.add('opacity-0', 'scale-90'); setTimeout(() => card.remove(), 300); }
             },
             loadMoreFeed: async function() {
@@ -1211,7 +1223,7 @@
             resetProfile: function() {
                 if(confirm("Are you sure you want to wipe the AI's memory and start over?")) {
                     localStorage.removeItem('bingeForYouState');
-                    this.genreWeights = {}; this.themeWeights = {}; this.crewWeights = {}; this.crewNames = {}; this.fetchedCrew = new Set(); this.sourceMap = {}; this.swipedIds = new Set(); this.watchLater = []; this.watched = []; this.rawApiData = []; this.scoredItems = []; this.seedItems = []; this.interactionHistory = [];
+                    this.genreWeights = {}; this.themeWeights = {}; this.crewWeights = {}; this.crewNames = {}; this.fetchedCrew = new Set(); this.sourceMap = {}; this.swipedIds = new Set(); this.watchLater = []; this.watched = []; this.rawApiData = []; this.scoredItems = []; this.seedItems = []; this.interactionHistory = []; this.exploreData = []; this.renderedIds.clear(); this.currentPage = 1; this.visibleCount = 20; this.isLoading = false; this.isLoadingMore = false;
                     this.updateBadge(); this.renderSeedVault(); this.setPhase('onboarding');
                 }
             }
