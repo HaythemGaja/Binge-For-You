@@ -412,3 +412,137 @@ verification was stubbed).
   logic, not against browser implementations.
 - Screen-reader behaviour of the new labels was not tested with assistive
   technology; only their presence in the markup is pinned.
+
+---
+
+# Third pass — targeted: clean-checkout buildability, README accuracy, security (appended)
+
+Themes only, per the Dec 15 plan: clean-checkout buildability, README
+accuracy, and security (API keys, exported components, backup rules).
+Pass 1+2 fixes were spot-checked, not redone. `index.html` was re-read in
+full (1,234 lines) and is **unchanged by this pass**: no code defect in
+these themes cleared the bar (see found-but-not-fixed). The two fixes are
+documentation and ignore rules. Nothing was committed or pushed, no
+emulator was started, and no live TMDB or CDN request was made.
+
+## Fixes applied
+
+1. **`README.md` rewritten (was 15 bytes: the title only).** A clean
+   checkout gave a new user no way to know how to run the app, that an
+   internet connection and two CDNs are required at runtime, that the
+   TMDB key embedded in the page is shared and replaceable, or that a
+   backup export is private personal data. The README now states, all
+   verified against the code: no build step exists and the app is the
+   single `index.html`; serve the folder statically (example
+   `python3 -m http.server 8000`) or use any static host/GitHub Pages;
+   the `TMDB_API_KEY` constant near the top of the inline script is the
+   replacement point for one's own key, with referrer restriction
+   advised; data lives in `localStorage` under `bingeForYouState` and
+   the only network destinations are the Tailwind and Phosphor CDNs and
+   TMDB; and Export Backup files must never be committed. The original
+   title line is kept. No app behaviour changed.
+
+2. **`.gitignore` added with `BingeForYou_Backup_*.json`.** Settings →
+   Export Backup downloads exactly that dated filename (line 598), and
+   the first pass found a 1.2 MB file of that name sitting in this tree
+   (personal seeds, watched list, feed items, and history; deleted
+   then). No ignore rule existed to stop a recurrence if an export is
+   downloaded into the repo folder and committed. The pattern was
+   pinned behaviourally in a throwaway git repo: both
+   `BingeForYou_Backup_2026-05-18.json` (the deleted file's name) and a
+   current-date name are ignored, while an unrelated `keep.json` is
+   not. Nothing else is ignored.
+
+## Checked in these themes, no fix cleared the bar
+
+- **Clean-checkout buildability: no defect found.** The runtime needs
+  only `index.html` itself. Every `src`/`href` is an absolute `https://`
+  CDN URL or generated at runtime (TMDB API/images); there are no local
+  file references and no root-absolute paths, so serving from a subpath
+  (e.g. a GitHub Pages project site) is safe by inspection. The page has
+  no favicon link, so browsers fall back to the default `/favicon.ico`
+  request; harmless and left alone. Evidence is under Tests below.
+- **TMDB API key embedded (found, not fixed; mechanism re-verified).**
+  One definition (`const TMDB_API_KEY`, line 276; 32-hex v3-format key,
+  value not repeated here) feeds 26 `api_key=` query-parameter sites
+  across the fetch calls (trending, discover, search, credits,
+  recommendations, baseline). It is not persisted or exported:
+  `saveState` and `exportData` write identical named field lists with no
+  key field, and `loadState` reads named fields only, so a crafted
+  backup can neither set the key nor extract it. There is no
+  `Authorization`/Bearer usage. Removing the key still breaks the
+  serverless app outright; the correct fix remains an owner-side proxy
+  plus key rotation, with referrer restriction as the interim step.
+  Restated from passes 1–2 with fresh evidence, not redone.
+- **Exported-component surface: none found.** This repo has no Android
+  manifest or server. Grep-verified absences in the inline script: no
+  `postMessage` listener, no `URLSearchParams` or `location` parsing,
+  no `eval`, no `document.write`. The top-level `const app` and its
+  inline `onclick` handlers are reachable only by same-origin scripts
+  already on the page; no cross-origin invocation surface exists. The
+  backup file input already restricts to `.json` and is validated on
+  import (passes 1–2).
+- **CDN scripts unpinned, no SRI (found, not fixed).** Unchanged from
+  passes 1–2, with one sharper point: `cdn.tailwindcss.com` is the
+  Tailwind Play runtime JIT, so an integrity hash cannot pin it; the
+  correct fix is built CSS, which adds a build step and is a dependency
+  decision, not a smallest fix. Pinning the Phosphor script on unpkg is
+  possible in principle but cannot be verified here without contacting
+  the live CDN and a browser, and a wrong pin breaks every icon.
+- **Oversized crafted backup gets a misleading alert (noted, not
+  fixed).** In `importData`, the `localStorage.setItem` sits inside the
+  same `try` as JSON parsing, so a valid-but-oversized file alerts
+  "Invalid backup file" instead of a quota message. No crash and no
+  partial import (reload happens only after a successful store), and a
+  real export fits the quota by construction, so the precondition is a
+  crafted file. Message-only; left alone.
+- **Backup file in tree: still absent.** Verified: the tree contained
+  only `index.html`, `README.md`, and this file before this pass's
+  edits, and no `*.json` file at all. The first pass's deletion holds.
+
+## Tests and verification (exact results)
+
+There is still no build system, test harness, or package manifest in
+this repo, so there was no build or test command to run; none was added
+to the tree. Verification used throwaway checks outside the tree:
+
+- `node --check` on the extracted inline script (71,047 bytes): **pass**.
+- Clean-checkout serve test: the three tree files were copied to
+  `/tmp/bfy-clean` before this pass's edits and served with
+  `python3 -m http.server 18741`. `GET /index.html` returned **HTTP 200,
+  97,013 bytes**, and `cmp` confirmed the served bytes are identical to
+  the tree copy. `GET /README.md` returned 200 (the pre-rewrite copy).
+  The server was terminated after the test.
+- `html.parser` structural parse of `index.html`: **0 mismatched tags**,
+  no unclosed tags at EOF.
+- Source scans: exactly **4 external hosts** (`cdn.tailwindcss.com`,
+  `unpkg.com`, `api.themoviedb.org`, `image.tmdb.org`); **26**
+  `api_key=` sites; **1** `TMDB_API_KEY` definition; **0** plaintext
+  `http://` URLs and **0** protocol-relative URLs; the key identifier
+  is absent from both the `saveState` and `exportData` field lists; a
+  private-key/token pattern scan (private-key headers, `AKIA`, `ghp_`,
+  `AIza`) found no hits — the TMDB constant is the only credential in
+  the tree.
+- `.gitignore` pin (throwaway git repo): `git check-ignore` lists both
+  dated backup names from the pattern on line 3 and does not list
+  `keep.json`; `git status` agrees.
+- `index.html` untouched: tree and clean-copy SHA-256 prefixes match
+  (`1747d152afa4acdc`…), CRLF preserved (1,234 CRLF lines, 0 bare LF).
+
+Nothing was removed in this pass. `index.html` is byte-identical to its
+pre-pass state; `README.md` content was replaced (title kept) and
+`.gitignore` is new.
+
+## Unverified, plainly
+
+- No browser was opened. Visual layout, Tailwind/Phosphor runtime
+  behaviour, and real-browser execution of the inline script were **not**
+  exercised; the serve test proves HTTP delivery only.
+- Live TMDB responses, including whether the embedded key is currently
+  valid, and live CDN availability were **not** tested; no external
+  network call was made in this pass.
+- `file://` opening was not tested. The README recommends serving over
+  HTTP; whether every feature works from `file://` in each browser is
+  unverified rather than claimed either way.
+- Out-of-theme areas (scoring quality, accessibility, mobile layout)
+  were not re-audited in this targeted pass.

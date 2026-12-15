@@ -1,0 +1,3 @@
+# Personal backup exports (Settings -> Export Backup) contain the full
+# viewing history, weights, and lists. Never commit them.
+BingeForYou_Backup_*.json
