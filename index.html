@@ -287,15 +287,6 @@
         const STOP_WORDS = new Set(["the","and","in","on","for","with","about","story","series","movie","film"]);
 
         const LocalAI = {
-            calculateTFIDF: function(documents, terms) {
-                const tf = {}; const idf = {}; const totalDocs = documents.length;
-                terms.forEach(term => { let docCount = 0; documents.forEach(doc => { if (doc.includes(term)) docCount++; }); idf[term] = Math.log(totalDocs / (1 + docCount)); });
-                documents.forEach((doc, idx) => {
-                    tf[idx] = {}; const words = doc.split(/\s+/); const wordCount = words.length;
-                    terms.forEach(term => { const count = words.filter(w => w === term).length; tf[idx][term] = count / wordCount; });
-                });
-                return { tf, idf };
-            },
             cosineSimilarity: function(vecA, vecB) {
                 const keys = new Set([...Object.keys(vecA), ...Object.keys(vecB)]);
                 let dotProduct = 0, normA = 0, normB = 0;
@@ -484,22 +475,25 @@
                     rawApiData: this.rawApiData, lastDecayDate: this.lastDecayDate, interactionHistory: this.interactionHistory,
                     modelVersion: this.modelVersion, gridSize: this.gridSize, phase: this.phase === 'onboarding' ? 'onboarding' : 'foryou' 
                 };
-                localStorage.setItem('bingeForYouState', JSON.stringify(data));
+                try { localStorage.setItem('bingeForYouState', JSON.stringify(data)); }
+                catch (e) { console.error('Failed to save state', e); if (!this._quotaAlerted) { this._quotaAlerted = true; alert('Local storage is full, so changes could not be saved. Export a backup from Settings, then wipe local data to free space.'); } }
             },
             loadState: function() {
                 const saved = localStorage.getItem('bingeForYouState');
                 if (saved) {
                     try {
                         const data = JSON.parse(saved);
-                        this.seedItems = data.seedItems || []; this.genreWeights = data.genreWeights || {}; this.themeWeights = data.themeWeights || {}; this.crewWeights = data.crewWeights || {};
-                        this.crewNames = data.crewNames || {}; this.fetchedCrew = new Set(data.fetchedCrew || []); this.sourceMap = data.sourceMap || {}; this.swipedIds = new Set(data.swipedIds || []);
+                        const asArray = (v) => Array.isArray(v) ? v : [];
+                        const asObject = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+                        this.seedItems = asArray(data.seedItems); this.genreWeights = asObject(data.genreWeights); this.themeWeights = asObject(data.themeWeights); this.crewWeights = asObject(data.crewWeights);
+                        this.crewNames = asObject(data.crewNames); this.fetchedCrew = new Set(asArray(data.fetchedCrew)); this.sourceMap = asObject(data.sourceMap); this.swipedIds = new Set(asArray(data.swipedIds));
                         
                         // Migrate legacy 'liked' array if exists
-                        this.watched = data.watched || data.liked || []; 
-                        this.watchLater = data.watchLater || [];
+                        this.watched = asArray(data.watched || data.liked); 
+                        this.watchLater = asArray(data.watchLater);
                         
-                        this.rawApiData = data.rawApiData || []; this.lastDecayDate = data.lastDecayDate || Date.now();
-                        this.interactionHistory = data.interactionHistory || []; this.modelVersion = data.modelVersion || 1;
+                        this.rawApiData = asArray(data.rawApiData); this.lastDecayDate = typeof data.lastDecayDate === 'number' ? data.lastDecayDate : Date.now();
+                        this.interactionHistory = asArray(data.interactionHistory); this.modelVersion = data.modelVersion || 1;
                         this.gridSize = data.gridSize || 'normal';
                         this.updateBadge();
                         this.processNaturalDecay(); 
@@ -524,7 +518,7 @@
                     const decayFactor = Math.pow(0.95, periods);
                     this.applyDecayFactor(decayFactor);
                     this.lastDecayDate = now;
-                    this.saveState();
+                    // Persisted on the next saveState(); saving during load would overwrite the saved phase with the pre-load default.
                 }
             },
             simulateDecay: function() {
@@ -597,8 +591,21 @@
             importData: function(event) {
                 const file = event.target.files[0]; if (!file) return; const reader = new FileReader();
                 reader.onload = (e) => {
-                    try { const data = JSON.parse(e.target.result); if (data.genreWeights) { localStorage.setItem('bingeForYouState', JSON.stringify(data)); window.location.reload(); } else { alert("Invalid backup file."); } } catch(err) { alert("Invalid backup file."); }
-                }; reader.readAsText(file);
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        const okList = (v) => Array.isArray(v);
+                        const okObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+                        const okItem = (i) => okObj(i) && typeof i.id === 'string' && Array.isArray(i.genres);
+                        const valid = okObj(data) && okObj(data.genreWeights)
+                            && ['seedItems', 'watchLater', 'watched', 'liked', 'rawApiData', 'interactionHistory', 'swipedIds', 'fetchedCrew'].every(k => data[k] === undefined || okList(data[k]))
+                            && ['seedItems', 'watchLater', 'watched', 'liked', 'rawApiData'].every(k => !Array.isArray(data[k]) || data[k].every(okItem))
+                            && (!Array.isArray(data.interactionHistory) || data.interactionHistory.every(h => okObj(h) && okItem(h.item)));
+                        if (valid) { localStorage.setItem('bingeForYouState', JSON.stringify(data)); window.location.reload(); } else { alert("Invalid backup file."); }
+                    } catch(err) { alert("Invalid backup file."); }
+                    event.target.value = '';
+                };
+                reader.onerror = () => alert("Invalid backup file.");
+                reader.readAsText(file);
             },
 
             // --- NAVIGATION ---
@@ -688,7 +695,7 @@
                     const data = await Promise.all(responses.map(res => res.json()));
 
                     let results = [];
-                    data.forEach(d => results.push(...d.results));
+                    data.forEach(d => results.push(...(d.results || [])));
                     
                     const uniqueMap = new Map();
                     results.forEach(i => {
@@ -703,10 +710,11 @@
 
                     this.exploreData = uniqueResults;
                     this.renderExplore();
-                } catch(e) { console.error("Explore fetch failed", e); } finally { this.els.exploreLoader.classList.add('hidden'); }
+                } catch(e) { console.error("Explore fetch failed", e); this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-500 py-10 col-span-full">Could not load charts. Check your connection, then tap a chart tab to retry.</p>'; } finally { this.els.exploreLoader.classList.add('hidden'); }
             },
             renderExplore: function() {
                 this.els.exploreGrid.innerHTML = '';
+                if (this.exploreData.length === 0) { this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-500 py-10 col-span-full">No chart results found right now.</p>'; return; }
                 this.exploreData.forEach((item, idx) => {
                     const div = document.createElement('div');
                     div.className = "bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 flex flex-col group cursor-pointer hover:border-indigo-500 transition-all fade-in";
@@ -714,15 +722,15 @@
                     div.onclick = () => this.openDetails(item, 'explore');
                     div.innerHTML = `
                         <div class="aspect-[2/3] bg-zinc-800 relative overflow-hidden">
-                            <img src="${item.image}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
+                            <img src="${this.escapeHtml(item.image)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
                             <div class="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
                                 <i class="${item.type === 'Movie' ? 'ph-fill ph-film-strip' : 'ph-fill ph-television'}"></i> ${item.type === 'Movie' ? 'Movie' : 'TV'}
                             </div>
-                            <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${item.rating}</div>
+                            <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
                         </div>
                         <div class="p-3">
-                            <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${item.title}</h3>
-                            <p class="text-xs text-zinc-400">${item.year} • ${item.type}</p>
+                            <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${this.escapeHtml(item.title)}</h3>
+                            <p class="text-xs text-zinc-400">${this.escapeHtml(item.year)} • ${this.escapeHtml(item.type)}</p>
                         </div>
                     `;
                     this.els.exploreGrid.appendChild(div);
@@ -741,7 +749,7 @@
                     this.seedItems.forEach((item, index) => {
                         const div = document.createElement('div');
                         div.className = "flex justify-between items-center bg-zinc-800 p-2 pr-4 rounded-lg border border-zinc-700 fade-in";
-                        div.innerHTML = `<div class="flex items-center gap-3"><img src="${item.image}" class="w-8 h-10 object-cover rounded shadow"><div><h4 class="text-sm font-bold leading-tight line-clamp-1">${item.title}</h4><p class="text-[10px] text-zinc-400">${item.year}</p></div></div><button onclick="app.removeSeed(${index})" class="text-zinc-500 hover:text-red-400 transition-colors"><i class="ph-bold ph-trash"></i></button>`;
+                        div.innerHTML = `<div class="flex items-center gap-3"><img src="${this.escapeHtml(item.image)}" class="w-8 h-10 object-cover rounded shadow"><div><h4 class="text-sm font-bold leading-tight line-clamp-1">${this.escapeHtml(item.title)}</h4><p class="text-[10px] text-zinc-400">${this.escapeHtml(item.year)}</p></div></div><button onclick="app.removeSeed(${index})" class="text-zinc-500 hover:text-red-400 transition-colors"><i class="ph-bold ph-trash"></i></button>`;
                         this.els.seedList.appendChild(div);
                     });
                 }
@@ -764,14 +772,16 @@
                 const query = e.target.value.trim(); clearTimeout(this.searchTimer);
                 if (!query) { this.els.searchResults.innerHTML = ''; return; }
                 this.els.searchResults.innerHTML = `<div class="text-center py-10"><i class="ph ph-spinner-gap animate-spin text-3xl text-indigo-500"></i></div>`;
+                const searchedQuery = query;
                 this.searchTimer = setTimeout(async () => {
                     try {
-                        const res = await fetch(`${BASE_URL}/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}`);
+                        const res = await fetch(`${BASE_URL}/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(searchedQuery)}`);
                         const data = await res.json();
-                        const validResults = data.results.filter(i => (i.media_type === 'movie' || i.media_type === 'tv') && i.poster_path);
+                        if (this.els.searchInput.value.trim() !== searchedQuery) return;
+                        const validResults = (data.results || []).filter(i => (i.media_type === 'movie' || i.media_type === 'tv') && i.poster_path);
                         this.renderSearchResults(validResults);
-                    } catch (err) {}
-                }, 500); 
+                    } catch (err) { if (this.els.searchInput.value.trim() === searchedQuery) this.els.searchResults.innerHTML = `<p class="text-center text-zinc-500 py-10">Search failed. Check your connection and try again.</p>`; }
+                }, 500);
             },
             renderSearchResults: function(results) {
                 this.els.searchResults.innerHTML = '';
@@ -780,7 +790,7 @@
                     const div = document.createElement('div');
                     div.className = "flex gap-4 p-3 bg-zinc-900/80 rounded-xl border border-zinc-800 items-center cursor-pointer hover:border-indigo-500 hover:bg-zinc-900 transition-colors shrink-0";
                     div.onclick = () => this.selectSearchResult(item);
-                    div.innerHTML = `<img src="${IMAGE_BASE_URL}${item.poster_path}" class="w-12 h-16 object-cover rounded-md shadow-md"><div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-white truncate">${item.title || item.name}</h4><p class="text-xs text-zinc-400">${(item.release_date || item.first_air_date || 'N/A').substring(0,4)} • ${item.media_type === 'tv' ? 'TV Show' : 'Movie'}</p></div><button class="w-10 h-10 rounded-full bg-zinc-800 text-indigo-400 flex items-center justify-center shrink-0 border border-zinc-700"><i class="ph-bold ph-plus text-lg"></i></button>`;
+                    div.innerHTML = `<img src="${IMAGE_BASE_URL}${this.escapeHtml(item.poster_path)}" class="w-12 h-16 object-cover rounded-md shadow-md"><div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-white truncate">${this.escapeHtml(item.title || item.name)}</h4><p class="text-xs text-zinc-400">${this.escapeHtml((item.release_date || item.first_air_date || 'N/A').substring(0,4))} • ${item.media_type === 'tv' ? 'TV Show' : 'Movie'}</p></div><button class="w-10 h-10 rounded-full bg-zinc-800 text-indigo-400 flex items-center justify-center shrink-0 border border-zinc-700"><i class="ph-bold ph-plus text-lg"></i></button>`;
                     this.els.searchResults.appendChild(div);
                 });
             },
@@ -788,7 +798,7 @@
                 const detectedType = (rawItem.media_type === 'tv' || rawItem.name || rawItem.first_air_date) ? 'TV Show' : 'Movie';
                 const item = this.normalizeItem(rawItem, detectedType);
                 if (this.phase === 'onboarding') {
-                    this.seedItems.push(item); this.renderSeedVault(); this.saveState(); this.closeSearch();
+                    if (!this.seedItems.some(s => s.id === item.id)) this.seedItems.push(item); this.renderSeedVault(); this.saveState(); this.closeSearch();
                 } else {
                     this.closeSearch(); 
                     this.openDetails(item, 'search'); // Let user choose Watch Later vs Watched
@@ -799,9 +809,9 @@
                 try {
                     this.els.loadingText.textContent = "Mapping behavioral networks & themes...";
                     const fetchPromises = this.seedItems.map(seed => this.markWatchedAndTrain(seed, `Learned from your seed: ${seed.title}`, true));
-                    fetchPromises.push(this.fetchBaselineContent(1)); 
-                    fetchPromises.push(this.fetchBaselineContent(2)); 
                     await Promise.all(fetchPromises);
+                    await this.fetchBaselineContent(1);
+                    await this.fetchBaselineContent(2);
                     this.els.loadingText.textContent = "Compiling 'For You' dashboard...";
                     this.updateAlgorithmLogic(false); 
                     this.saveState();
@@ -826,14 +836,14 @@
                     .then(data => {
                         let crewText = "";
                         if(data.crew) {
-                            const directors = data.crew.filter(c => c.job === 'Director').map(d => d.name).join(', ');
+                            const directors = data.crew.filter(c => c.job === 'Director').map(d => this.escapeHtml(d.name)).join(', ');
                             if (directors) crewText += `<strong>Directed by:</strong> ${directors}<br>`;
                         }
                         if(data.cast) {
-                            const cast = data.cast.slice(0, 3).map(c => c.name).join(', ');
+                            const cast = data.cast.slice(0, 3).map(c => this.escapeHtml(c.name)).join(', ');
                             if (cast) crewText += `<strong>Starring:</strong> ${cast}`;
                         }
-                        this.els.dCredits.innerHTML = crewText;
+                        if (this.activeDetailsItem === item) this.els.dCredits.innerHTML = crewText;
                     }).catch(e => console.log(e));
                 
                 const confidence = LocalAI.confidenceScore(item, { genreWeights: this.genreWeights, themeWeights: this.themeWeights });
@@ -883,6 +893,7 @@
             closeDetails: function() { this.els.detailsModal.classList.add('hidden'); this.els.detailsModal.classList.remove('flex'); this.activeDetailsItem = null; },
 
             addToWatchLater: function(item) {
+                if (this.watchLater.some(i => i.id === item.id) || this.watched.some(i => i.id === item.id)) { this.closeDetails(); return; }
                 this.watchLater.push(item);
                 this.swipedIds.add(item.id); // hide from feed
                 this.updateBadge();
@@ -896,7 +907,8 @@
                 // Remove from WatchLater if it was there
                 this.watchLater = this.watchLater.filter(i => i.id !== item.id);
                 
-                this.watched.push(item);
+                const alreadyWatched = this.watched.some(i => i.id === item.id);
+                if (!alreadyWatched) this.watched.push(item);
                 this.swipedIds.add(item.id);
                 this.updateBadge();
 
@@ -906,15 +918,17 @@
                     if (['foryou', 'movies', 'tvshows'].includes(this.phase)) this.refreshFeedOnly(item.id);
                 }
 
+                if (!alreadyWatched) {
                 const learningRate = LocalAI.adaptiveLearningRate(this.interactionHistory.length);
                 this.interactionHistory.push({ type: 'watched', item: item, timestamp: Date.now(), rate: learningRate });
                 
-                item.genres.forEach(g => this.genreWeights[g] += 4 * learningRate);
+                item.genres.forEach(g => this.genreWeights[g] = (this.genreWeights[g] || 0) + 4 * learningRate);
                 const themes = this.extractThemes(item.description);
                 themes.forEach(t => this.themeWeights[t] = (this.themeWeights[t] || 0) + 1.5 * learningRate);
                 
                 await this.fetchAndProcessCredits(item);
                 await this.fetchDeepDive(item, networkReason);
+                }
                 
                 if(!skipRender) {
                     this.updateAlgorithmLogic(true); 
@@ -950,6 +964,7 @@
             },
 
             // --- ALGORITHM & BRAIN ---
+            escapeHtml: function(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); },
             extractThemes: function(text) { 
                 if (!text) return []; 
                 const words = text.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/); 
@@ -1127,16 +1142,16 @@
                     div.innerHTML = `
                         ${isStrongMatch ? '<div class="absolute top-0 right-0 w-8 h-8 bg-indigo-500 rounded-bl-2xl z-10 flex items-center justify-center"><i class="ph-bold ph-brain text-white text-xs"></i></div>' : ''}
                         <div class="aspect-[2/3] bg-zinc-800 relative overflow-hidden">
-                            <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
+                            <img src="${this.escapeHtml(item.image)}" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
                             <div class="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
                                 <i class="${item.type === 'Movie' ? 'ph-fill ph-film-strip' : 'ph-fill ph-television'}"></i> ${item.type === 'Movie' ? 'Movie' : 'TV'}
                             </div>
-                            <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${item.rating}</div>
+                            <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
                         </div>
                         <div class="p-3 flex-1 flex flex-col justify-between">
                             <div>
-                                <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${item.title}</h3>
-                                <p class="text-xs text-zinc-400 line-clamp-1">${item.matchReason.split(':')[0]}</p>
+                                <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${this.escapeHtml(item.title)}</h3>
+                                <p class="text-xs text-zinc-400 line-clamp-1">${this.escapeHtml(item.matchReason.split(':')[0])}</p>
                             </div>
                         </div>
                     `;
@@ -1171,15 +1186,15 @@
                     div.onclick = () => this.openDetails(item, 'matches');
                     div.innerHTML = `
                         <div class="aspect-[2/3] bg-zinc-800 relative overflow-hidden">
-                            <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
+                            <img src="${this.escapeHtml(item.image)}" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
                             <div class="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
                                 <i class="${item.type === 'Movie' ? 'ph-fill ph-film-strip' : 'ph-fill ph-television'}"></i> ${item.type === 'Movie' ? 'Movie' : 'TV'}
                             </div>
-                            <div class="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${item.rating}</div>
+                            <div class="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
                         </div>
                         <div class="p-3">
-                            <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${item.title}</h3>
-                            <p class="text-xs text-zinc-400">${item.year} • ${item.type}</p>
+                            <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${this.escapeHtml(item.title)}</h3>
+                            <p class="text-xs text-zinc-400">${this.escapeHtml(item.year)} • ${this.escapeHtml(item.type)}</p>
                         </div>
                     `;
                     this.els.matchesGrid.appendChild(div);
