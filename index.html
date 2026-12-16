@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://image.tmdb.org">
+    <link rel="preconnect" href="https://api.themoviedb.org">
     <title>Binge For You</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
@@ -14,15 +16,16 @@
         @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
         .pulse-border { animation: pulseBorder 2s infinite; }
         @keyframes pulseBorder { 0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); } 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); } }
-        .glass { background: rgba(24, 24, 27, 0.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .glass { background: rgba(24, 24, 27, 0.8); }
         .modal-enter { animation: modalEnter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         @keyframes modalEnter { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
     </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full selection:bg-indigo-500/30">
 
     <header class="glass flex justify-between items-center p-4 border-b border-zinc-800 z-50 shrink-0">
-        <div class="flex items-center gap-2 cursor-pointer" onclick="app.setPhase('foryou')">
+        <div tabindex="0" role="button" aria-label="Binge For You home" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" class="flex items-center gap-2 cursor-pointer rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" onclick="app.setPhase('foryou')">
             <i class="ph-fill ph-sparkle text-indigo-500 text-2xl"></i>
             <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-purple-500 bg-clip-text text-transparent hidden md:block">
                 Binge For You
@@ -34,7 +37,7 @@
                 <i class="ph-bold ph-arrows-clockwise animate-spin"></i>
             </div>
             
-            <button onclick="app.toggleGridSize()" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0" title="Change Card Size">
+            <button onclick="app.toggleGridSize()" aria-label="Change card size" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0" title="Change Card Size">
                 <i class="ph-bold ph-squares-four text-lg"></i>
             </button>
             <button onclick="app.openSearch()" aria-label="Search" class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-700 transition-colors shrink-0">
@@ -62,31 +65,31 @@
         </div>
     </header>
 
-    <div id="filters-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
+    <div id="filters-modal" role="dialog" aria-modal="true" aria-labelledby="filters-title" class="fixed inset-0 bg-zinc-950/95 z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
         <button onclick="app.closeFilters()" aria-label="Close filters" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
-        <h2 class="text-3xl font-extrabold mb-2 text-white">Feed Filters</h2>
+        <h2 id="filters-title" class="text-3xl font-extrabold mb-2 text-white">Feed Filters</h2>
         <p class="text-zinc-400 text-sm mb-8 text-center max-w-sm">Narrow down your personalized AI recommendations.</p>
         
         <div class="w-full max-w-md space-y-6 bg-zinc-900 p-8 rounded-2xl border border-zinc-800">
             <div>
-                <label class="block text-sm font-bold text-zinc-300 mb-2"><i class="ph-bold ph-mask-happy mr-1"></i> Genre</label>
+                <label for="filter-genre" class="block text-sm font-bold text-zinc-300 mb-2"><i class="ph-bold ph-mask-happy mr-1"></i> Genre</label>
                 <select id="filter-genre" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
                     <option value="">Any Genre</option>
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-bold text-zinc-300 mb-2"><i class="ph-bold ph-calendar mr-1"></i> Year Range</label>
+                <label for="filter-year-start" class="block text-sm font-bold text-zinc-300 mb-2"><i class="ph-bold ph-calendar mr-1"></i> Year Range</label>
                 <div class="flex gap-2">
                     <select id="filter-year-start" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
                         <option value="">From Year</option>
                     </select>
-                    <select id="filter-year-end" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
+                    <select id="filter-year-end" aria-label="To year" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
                         <option value="">To Year</option>
                     </select>
                 </div>
             </div>
             <div>
-                <label class="block text-sm font-bold text-zinc-300 mb-2"><i class="ph-fill ph-star text-amber-400 mr-1"></i> Minimum Rating: <span id="filter-rating-val">0</span></label>
+                <label for="filter-rating" class="block text-sm font-bold text-zinc-300 mb-2"><i class="ph-fill ph-star text-amber-400 mr-1"></i> Minimum Rating: <span id="filter-rating-val">0</span></label>
                 <input type="range" id="filter-rating" min="0" max="9" step="1" value="0" class="w-full accent-amber-500" oninput="document.getElementById('filter-rating-val').textContent = this.value">
             </div>
 
@@ -97,54 +100,54 @@
         </div>
     </div>
 
-    <div id="search-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-4 pt-10 fade-in">
+    <div id="search-modal" role="dialog" aria-modal="true" aria-label="Search" class="fixed inset-0 bg-zinc-950/95 z-[100] hidden flex-col p-4 pt-10 fade-in">
         <div class="flex items-center gap-3 mb-6 w-full max-w-2xl mx-auto">
             <button onclick="app.closeSearch()" aria-label="Back" class="p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-arrow-left text-2xl"></i></button>
             <div class="flex-1 relative">
-                <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500"></i>
-                <input id="search-input" type="text" placeholder="Search a title to train the AI..." class="w-full bg-zinc-900 border border-zinc-700 rounded-full py-3 pl-11 pr-4 text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-500 transition-colors">
+                <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                <input id="search-input" type="text" placeholder="Search a title to train the AI..." aria-label="Search titles" class="w-full bg-zinc-900 border border-zinc-700 rounded-full py-3 pl-11 pr-4 text-white placeholder-zinc-400 focus:outline-none focus:border-indigo-500 transition-colors">
             </div>
         </div>
-        <div id="search-results" class="flex-1 overflow-y-auto hide-scrollbar flex flex-col gap-3 w-full max-w-2xl mx-auto pb-20"></div>
+        <div id="search-results" aria-live="polite" class="flex-1 overflow-y-auto hide-scrollbar flex flex-col gap-3 w-full max-w-2xl mx-auto pb-20"></div>
     </div>
 
-    <div id="vibes-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
+    <div id="vibes-modal" role="dialog" aria-modal="true" aria-labelledby="vibes-title" class="fixed inset-0 bg-zinc-950/95 z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
         <button onclick="app.closeVibes()" aria-label="Close mood sliders" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
-        <h2 class="text-3xl font-extrabold mb-2 text-white">Mood Sliders</h2>
+        <h2 id="vibes-title" class="text-3xl font-extrabold mb-2 text-white">Mood Sliders</h2>
         <div class="w-full max-w-md space-y-8 bg-zinc-900 p-8 rounded-2xl border border-zinc-800 mt-6">
             <div>
                 <div class="flex justify-between text-sm font-bold text-zinc-300 mb-4"><span><i class="ph-fill ph-popcorn text-amber-400 mr-1"></i> Chill & Light</span><span>Intense & Dark <i class="ph-fill ph-skull text-rose-400 ml-1"></i></span></div>
-                <input type="range" id="vibe-intensity" min="-5" max="5" value="0" class="w-full accent-indigo-500" onchange="app.updateVibes()">
+                <input type="range" id="vibe-intensity" aria-label="Intensity from chill and light to intense and dark" min="-5" max="5" value="0" class="w-full accent-indigo-500" onchange="app.updateVibes()">
             </div>
             <div class="pt-4 border-t border-zinc-800">
                 <div class="flex justify-between text-sm font-bold text-zinc-300 mb-4"><span><i class="ph-fill ph-flying-saucer text-emerald-400 mr-1"></i> Sci-Fi / Fantasy</span><span>Grounded / Real <i class="ph-fill ph-buildings text-blue-400 ml-1"></i></span></div>
-                <input type="range" id="vibe-realism" min="-5" max="5" value="0" class="w-full accent-indigo-500" onchange="app.updateVibes()">
+                <input type="range" id="vibe-realism" aria-label="Realism from sci-fi and fantasy to grounded and real" min="-5" max="5" value="0" class="w-full accent-indigo-500" onchange="app.updateVibes()">
             </div>
             <button onclick="app.resetVibes()" class="w-full mt-4 py-2 text-zinc-400 hover:text-white text-sm font-bold"><i class="ph-bold ph-arrows-clockwise"></i> Reset Vibes</button>
         </div>
     </div>
 
-    <div id="settings-modal" class="fixed inset-0 bg-zinc-950/95 backdrop-blur-md z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
+    <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" class="fixed inset-0 bg-zinc-950/95 z-[100] hidden flex-col p-6 pt-20 fade-in items-center">
         <button onclick="app.closeSettings()" aria-label="Close settings" class="absolute top-6 left-6 p-2 text-zinc-400 hover:text-white"><i class="ph-bold ph-x text-2xl"></i></button>
-        <h2 class="text-3xl font-extrabold mb-8 text-white">Data & Learning</h2>
+        <h2 id="settings-title" class="text-3xl font-extrabold mb-8 text-white">Data & Learning</h2>
         <div class="w-full max-w-md space-y-4 bg-zinc-900 p-6 rounded-2xl border border-zinc-800">
             <button onclick="app.retrainModel()" class="w-full py-3.5 bg-indigo-600 text-white hover:bg-indigo-500 rounded-xl font-bold flex items-center justify-center gap-2 border border-indigo-500/30 transition-colors mb-4"><i class="ph-bold ph-brain"></i> Retrain AI Model</button>
             <button onclick="app.simulateDecay()" class="w-full py-3.5 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 rounded-xl font-bold flex items-center justify-center gap-2 border border-indigo-500/30 transition-colors mb-4"><i class="ph-bold ph-hourglass-high"></i> Simulate 1 Month Decay</button>
             <button onclick="app.exportData()" class="w-full py-3 bg-zinc-800 hover:bg-zinc-700 rounded-xl font-bold flex items-center justify-center gap-2 border border-zinc-700 transition-colors"><i class="ph-bold ph-download-simple"></i> Export Backup (JSON)</button>
-            <label class="w-full py-3 bg-zinc-800 hover:bg-zinc-700 rounded-xl font-bold flex items-center justify-center gap-2 border border-zinc-700 cursor-pointer transition-colors"><i class="ph-bold ph-upload-simple"></i> Restore Backup<input type="file" class="hidden" accept=".json" onchange="app.importData(event)"></label>
+            <label class="w-full py-3 bg-zinc-800 hover:bg-zinc-700 rounded-xl font-bold flex items-center justify-center gap-2 border border-zinc-700 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-indigo-500"><i class="ph-bold ph-upload-simple"></i> Restore Backup<input type="file" class="sr-only" aria-label="Restore backup" accept=".json" onchange="app.importData(event)"></label>
             <div class="h-px bg-zinc-800 my-4"></div>
             <button onclick="app.resetProfile()" class="w-full py-3 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-xl font-bold flex items-center justify-center gap-2 border border-red-500/30 transition-colors"><i class="ph-bold ph-trash"></i> Wipe Local Data</button>
         </div>
     </div>
 
     <!-- ITEM DETAILS MODAL -->
-    <div id="details-modal" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-[110] hidden flex-col justify-end p-4 md:p-10 fade-in items-center">
+    <div id="details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title" class="fixed inset-0 bg-zinc-950/80 backdrop-blur-sm z-[110] hidden flex-col justify-end p-4 md:p-10 fade-in items-center">
         <div class="absolute inset-0 z-0" onclick="app.closeDetails()"></div>
         <div class="bg-zinc-900 border border-zinc-700 rounded-[2rem] w-full max-w-lg z-10 overflow-hidden modal-enter flex flex-col max-h-[85vh] relative">
             <div class="relative h-48 sm:h-56 w-full bg-zinc-800 shrink-0">
-                <img id="details-img" src="" class="w-full h-full object-cover opacity-60">
+                <img id="details-img" src="" alt="" decoding="async" class="w-full h-full object-cover opacity-60">
                 <div class="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent"></div>
-                <button onclick="app.closeDetails()" aria-label="Close details" class="absolute top-4 right-4 w-8 h-8 bg-black/50 backdrop-blur rounded-full flex items-center justify-center text-white"><i class="ph-bold ph-x"></i></button>
+                <button id="details-close-btn" onclick="app.closeDetails()" aria-label="Close details" class="absolute top-4 right-4 w-8 h-8 bg-black/50 backdrop-blur rounded-full flex items-center justify-center text-white"><i class="ph-bold ph-x"></i></button>
                 <div class="absolute bottom-4 left-4 right-4">
                     <h2 id="details-title" class="text-2xl font-bold line-clamp-1 drop-shadow-md">Title</h2>
                     <p class="text-zinc-300 text-sm"><span id="details-year">2024</span> • <span id="details-type">TV Show</span> • ★ <span id="details-rating">8.0</span></p>
@@ -189,10 +192,10 @@
             <div class="w-full max-w-md mx-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-6 shrink-0">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-sm font-bold text-zinc-300 uppercase tracking-wider"><i class="ph-fill ph-database text-indigo-400 mr-1"></i> Seed Vault</h3>
-                    <span id="seed-count" class="text-xs font-bold text-zinc-500">0/3 Added</span>
+                    <span id="seed-count" class="text-xs font-bold text-zinc-400">0/3 Added</span>
                 </div>
                 <div id="seed-list" class="flex flex-col gap-2 mb-4">
-                    <div id="empty-seed-msg" class="text-center py-6 text-zinc-500 text-sm italic">Your vault is empty.<br>Tap below to search.</div>
+                    <div id="empty-seed-msg" class="text-center py-6 text-zinc-400 text-sm italic">Your vault is empty.<br>Tap below to search.</div>
                 </div>
                 <button onclick="app.openSearch()" class="w-full py-3 rounded-xl font-bold text-indigo-400 border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors flex items-center justify-center gap-2 border-dashed"><i class="ph-bold ph-plus"></i> Search Title</button>
             </div>
@@ -222,11 +225,11 @@
             <div id="feed-empty" class="text-center p-12 bg-zinc-900/50 rounded-3xl border border-zinc-800 border-dashed mt-10 hidden">
                 <i class="ph-fill ph-magnifying-glass text-5xl text-zinc-700 mx-auto mb-4 block"></i>
                 <p class="text-zinc-400 text-lg">No matches found.</p>
-                <p class="text-sm text-zinc-500 mt-2">Try clearing your filters.</p>
+                <p class="text-sm text-zinc-400 mt-2">Try clearing your filters.</p>
             </div>
             <div id="feed-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
             <div id="scroll-sentinel" class="w-full h-10 shrink-0 flex items-center justify-center mt-4">
-                <i id="infinite-loader" class="ph ph-spinner-gap animate-spin text-2xl text-zinc-500 hidden"></i>
+                <i id="infinite-loader" class="ph ph-spinner-gap animate-spin text-2xl text-zinc-400 hidden"></i>
             </div>
         </div>
 
@@ -294,13 +297,24 @@
                 if (normA === 0 || normB === 0) return 0;
                 return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
             },
-            contentBasedScore: function(item, userProfile) {
+            contentBasedScore: function(item, userProfile, itemThemes, prepared) {
                 let score = 0;
+                if (prepared) {
+                    const genres = Array.from(new Set(item.genres));
+                    let genreDot = 0; genres.forEach(g => { genreDot += prepared.userGenreVector[g] || 0; });
+                    const genreNorm = Math.sqrt(genres.length);
+                    if (genreNorm > 0 && prepared.userGenreNorm > 0) score += (genreDot / (genreNorm * prepared.userGenreNorm)) * 10;
+                    const themes = Array.from(new Set(itemThemes || app.extractThemes(item.description)));
+                    let themeDot = 0; themes.forEach(t => { themeDot += userProfile.themeWeights[t] || 0; });
+                    const themeNorm = Math.sqrt(themes.length);
+                    if (themeNorm > 0 && prepared.userThemeNorm > 0) score += (themeDot / (themeNorm * prepared.userThemeNorm)) * 5;
+                    return score;
+                }
                 const genreVector = {}; ALL_GENRES.forEach(g => genreVector[g] = 0); item.genres.forEach(g => genreVector[g] = 1);
                 const userGenreVector = {}; ALL_GENRES.forEach(g => userGenreVector[g] = userProfile.genreWeights[g] || 0);
                 score += this.cosineSimilarity(genreVector, userGenreVector) * 10;
                 
-                const itemThemes = app.extractThemes(item.description); const themeVector = {}; itemThemes.forEach(t => themeVector[t] = 1);
+                const themes = app.extractThemes(item.description); const themeVector = {}; themes.forEach(t => themeVector[t] = 1);
                 const userThemeVector = {}; Object.keys(userProfile.themeWeights).forEach(t => userThemeVector[t] = userProfile.themeWeights[t]);
                 score += this.cosineSimilarity(themeVector, userThemeVector) * 5;
                 return score;
@@ -339,7 +353,7 @@
             currentPage: 1, 
             isLoading: false, 
             isLoadingMore: false,
-            searchTimer: null, 
+            searchTimer: null, _lastFocus: null, _creditsCache: {}, 
             activeDetailsItem: null, 
             els: {},
 
@@ -393,6 +407,19 @@
                 }
 
                 this.els.searchInput.addEventListener('input', (e) => this.handleSearchInput(e));
+                document.addEventListener('keydown', (e) => {
+                    const openModal = [this.els.detailsModal, this.els.searchModal, this.els.filtersModal, this.els.vibesModal, this.els.settingsModal].find(m => m && !m.classList.contains('hidden'));
+                    if (!openModal) return;
+                    if (e.key === 'Escape') { e.preventDefault(); this._closeModalEl(openModal); return; }
+                    if (e.key === 'Tab') {
+                        const focusables = this._modalFocusables(openModal);
+                        if (!focusables.length) return;
+                        const first = focusables[0], last = focusables[focusables.length - 1], active = document.activeElement;
+                        if (!focusables.includes(active)) { e.preventDefault(); first.focus(); }
+                        else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+                        else if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+                    }
+                });
                 
                 const observer = new IntersectionObserver((entries) => {
                     if (entries[0].isIntersecting && !this.isLoadingMore && ['foryou', 'movies', 'tvshows'].includes(this.phase)) {
@@ -440,8 +467,8 @@
             },
 
             // --- FILTERS ---
-            openFilters: function() { this.els.filtersModal.classList.remove('hidden'); this.els.filtersModal.classList.add('flex'); },
-            closeFilters: function() { this.els.filtersModal.classList.add('hidden'); this.els.filtersModal.classList.remove('flex'); },
+            openFilters: function() { this._lastFocus = document.activeElement; this.els.filtersModal.classList.remove('hidden'); this.els.filtersModal.classList.add('flex'); this._focusModalFirst(this.els.filtersModal); },
+            closeFilters: function() { this.els.filtersModal.classList.add('hidden'); this.els.filtersModal.classList.remove('flex'); this._restoreFocus(); },
             applyFilters: function() {
                 this.filters.genre = this.els.fGenre.value;
                 this.filters.yearStart = this.els.fYearStart.value;
@@ -457,14 +484,26 @@
             resetFilters: function() { this.els.fGenre.value = ""; this.els.fYearStart.value = ""; this.els.fYearEnd.value = ""; this.els.fRating.value = 0; this.els.fRatingVal.textContent = "0"; this.applyFilters(); },
 
             // --- VIBES MODAL ---
-            openVibes: function() { this.els.vibesModal.classList.remove('hidden'); this.els.vibesModal.classList.add('flex'); },
-            closeVibes: function() { this.els.vibesModal.classList.add('hidden'); this.els.vibesModal.classList.remove('flex'); },
+            openVibes: function() { this._lastFocus = document.activeElement; this.els.vibesModal.classList.remove('hidden'); this.els.vibesModal.classList.add('flex'); this._focusModalFirst(this.els.vibesModal); },
+            closeVibes: function() { this.els.vibesModal.classList.add('hidden'); this.els.vibesModal.classList.remove('flex'); this._restoreFocus(); },
             updateVibes: function() { this.vibes.intensity = parseInt(this.els.vIntensity.value); this.vibes.realism = parseInt(this.els.vRealism.value); this.updateAlgorithmLogic(true); this.renderFeed(); },
             resetVibes: function() { this.els.vIntensity.value = 0; this.els.vRealism.value = 0; this.updateVibes(); },
 
             // --- SETTINGS MODAL ---
-            openSettings: function() { this.els.settingsModal.classList.remove('hidden'); this.els.settingsModal.classList.add('flex'); },
-            closeSettings: function() { this.els.settingsModal.classList.add('hidden'); this.els.settingsModal.classList.remove('flex'); },
+            openSettings: function() { this._lastFocus = document.activeElement; this.els.settingsModal.classList.remove('hidden'); this.els.settingsModal.classList.add('flex'); this._focusModalFirst(this.els.settingsModal); },
+            closeSettings: function() { this.els.settingsModal.classList.add('hidden'); this.els.settingsModal.classList.remove('flex'); this._restoreFocus(); },
+            _modalFocusables: function(modal) {
+                return Array.from(modal.querySelectorAll('button, input, select, a[href], [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled && !el.classList.contains('hidden') && el.offsetParent !== null);
+            },
+            _focusModalFirst: function(modal) { const f = this._modalFocusables(modal); if (f.length) f[0].focus(); },
+            _restoreFocus: function() { const t = this._lastFocus; this._lastFocus = null; if (t && t.focus) { try { t.focus(); } catch (e) {} } },
+            _closeModalEl: function(modal) {
+                if (modal === this.els.detailsModal) this.closeDetails();
+                else if (modal === this.els.searchModal) this.closeSearch();
+                else if (modal === this.els.filtersModal) this.closeFilters();
+                else if (modal === this.els.vibesModal) this.closeVibes();
+                else if (modal === this.els.settingsModal) this.closeSettings();
+            },
 
             // --- SAVE/LOAD & DECAY ---
             saveState: function() {
@@ -720,23 +759,26 @@
                     if (this.currentExploreType !== type) return;
                     this.exploreData = uniqueResults;
                     this.renderExplore();
-                } catch(e) { console.error("Explore fetch failed", e); if (this.currentExploreType === type) this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-500 py-10 col-span-full">Could not load charts. Check your connection, then tap a chart tab to retry.</p>'; } finally { if (this.currentExploreType === type) this.els.exploreLoader.classList.add('hidden'); }
+                } catch(e) { console.error("Explore fetch failed", e); if (this.currentExploreType === type) this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-400 py-10 col-span-full">Could not load charts. Check your connection, then tap a chart tab to retry.</p>'; } finally { if (this.currentExploreType === type) this.els.exploreLoader.classList.add('hidden'); }
             },
             renderExplore: function() {
                 this.els.exploreGrid.innerHTML = '';
-                if (this.exploreData.length === 0) { this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-500 py-10 col-span-full">No chart results found right now.</p>'; return; }
+                if (this.exploreData.length === 0) { this.els.exploreGrid.innerHTML = '<p class="text-center text-zinc-400 py-10 col-span-full">No chart results found right now.</p>'; return; }
                 this.exploreData.forEach((item, idx) => {
                     const div = document.createElement('div');
-                    div.className = "bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 flex flex-col group cursor-pointer hover:border-indigo-500 transition-all fade-in";
-                    div.style.animationDelay = `${idx * 20}ms`;
+                    div.setAttribute('tabindex', '0');
+                    div.setAttribute('role', 'button');
+                    div.className = "bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 flex flex-col group cursor-pointer hover:border-indigo-500 transition-all fade-in focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
+                    div.style.animationDelay = `${Math.min(idx * 20, 300)}ms`;
                     div.onclick = () => this.openDetails(item, 'explore');
+                    div.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } };
                     div.innerHTML = `
                         <div class="aspect-[2/3] bg-zinc-800 relative overflow-hidden">
-                            <img src="${this.escapeHtml(item.image)}" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
-                            <div class="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
+                            <img src="${this.escapeHtml(this.posterUrl(item.image, 'w342'))}" srcset="${this.escapeHtml(this.posterUrl(item.image, 'w342'))} 342w, ${this.escapeHtml(item.image)} 500w" sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 20vw" loading="lazy" decoding="async" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
+                            <div class="absolute top-2 left-2 bg-black/70 px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
                                 <i class="${item.type === 'Movie' ? 'ph-fill ph-film-strip' : 'ph-fill ph-television'}"></i> ${item.type === 'Movie' ? 'Movie' : 'TV'}
                             </div>
-                            <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
+                            <div class="absolute bottom-2 left-2 bg-black/70 px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
                         </div>
                         <div class="p-3">
                             <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${this.escapeHtml(item.title)}</h3>
@@ -759,7 +801,7 @@
                     this.seedItems.forEach((item, index) => {
                         const div = document.createElement('div');
                         div.className = "flex justify-between items-center bg-zinc-800 p-2 pr-4 rounded-lg border border-zinc-700 fade-in";
-                        div.innerHTML = `<div class="flex items-center gap-3"><img src="${this.escapeHtml(item.image)}" class="w-8 h-10 object-cover rounded shadow"><div><h4 class="text-sm font-bold leading-tight line-clamp-1">${this.escapeHtml(item.title)}</h4><p class="text-[10px] text-zinc-400">${this.escapeHtml(item.year)}</p></div></div><button onclick="app.removeSeed(${index})" aria-label="Remove seed" class="text-zinc-500 hover:text-red-400 transition-colors"><i class="ph-bold ph-trash"></i></button>`;
+                        div.innerHTML = `<div class="flex items-center gap-3"><img src="${this.escapeHtml(this.posterUrl(item.image, 'w92'))}" loading="lazy" decoding="async" alt="" class="w-8 h-10 object-cover rounded shadow"><div><h4 class="text-sm font-bold leading-tight line-clamp-1">${this.escapeHtml(item.title)}</h4><p class="text-[10px] text-zinc-400">${this.escapeHtml(item.year)}</p></div></div><button onclick="app.removeSeed(${index})" aria-label="Remove seed" class="text-zinc-400 hover:text-red-400 transition-colors p-2"><i class="ph-bold ph-trash"></i></button>`;
                         this.els.seedList.appendChild(div);
                     });
                 }
@@ -775,9 +817,9 @@
             removeSeed: function(index) { this.seedItems.splice(index, 1); this.renderSeedVault(); this.saveState(); },
             openSearch: function() {
                 if (this.phase === 'onboarding' && this.seedItems.length >= 3) { alert("Maximum 3 seeds allowed for initial training."); return; }
-                this.els.searchModal.classList.remove('hidden'); this.els.searchModal.classList.add('flex'); setTimeout(() => this.els.searchInput.focus(), 100);
+                this._lastFocus = document.activeElement; this.els.searchModal.classList.remove('hidden'); this.els.searchModal.classList.add('flex'); setTimeout(() => this.els.searchInput.focus(), 100);
             },
-            closeSearch: function() { this.els.searchModal.classList.add('hidden'); this.els.searchModal.classList.remove('flex'); this.els.searchInput.value = ''; this.els.searchResults.innerHTML = ''; },
+            closeSearch: function() { this.els.searchModal.classList.add('hidden'); this.els.searchModal.classList.remove('flex'); this.els.searchInput.value = ''; this.els.searchResults.innerHTML = ''; this._restoreFocus(); },
             handleSearchInput: function(e) {
                 const query = e.target.value.trim(); clearTimeout(this.searchTimer);
                 if (!query) { this.els.searchResults.innerHTML = ''; return; }
@@ -790,17 +832,20 @@
                         if (this.els.searchInput.value.trim() !== searchedQuery) return;
                         const validResults = (data.results || []).filter(i => (i.media_type === 'movie' || i.media_type === 'tv') && i.poster_path);
                         this.renderSearchResults(validResults);
-                    } catch (err) { if (this.els.searchInput.value.trim() === searchedQuery) this.els.searchResults.innerHTML = `<p class="text-center text-zinc-500 py-10">Search failed. Check your connection and try again.</p>`; }
+                    } catch (err) { if (this.els.searchInput.value.trim() === searchedQuery) this.els.searchResults.innerHTML = `<p class="text-center text-zinc-400 py-10">Search failed. Check your connection and try again.</p>`; }
                 }, 500);
             },
             renderSearchResults: function(results) {
                 this.els.searchResults.innerHTML = '';
-                if (results.length === 0) { this.els.searchResults.innerHTML = `<p class="text-center text-zinc-500 py-10">No results found.</p>`; return; }
+                if (results.length === 0) { this.els.searchResults.innerHTML = `<p class="text-center text-zinc-400 py-10">No results found.</p>`; return; }
                 results.forEach(item => {
                     const div = document.createElement('div');
-                    div.className = "flex gap-4 p-3 bg-zinc-900/80 rounded-xl border border-zinc-800 items-center cursor-pointer hover:border-indigo-500 hover:bg-zinc-900 transition-colors shrink-0";
+                    div.setAttribute('tabindex', '0');
+                    div.setAttribute('role', 'button');
+                    div.className = "flex gap-4 p-3 bg-zinc-900/80 rounded-xl border border-zinc-800 items-center cursor-pointer hover:border-indigo-500 hover:bg-zinc-900 transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
                     div.onclick = () => this.selectSearchResult(item);
-                    div.innerHTML = `<img src="${IMAGE_BASE_URL}${this.escapeHtml(item.poster_path)}" class="w-12 h-16 object-cover rounded-md shadow-md"><div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-white truncate">${this.escapeHtml(item.title || item.name)}</h4><p class="text-xs text-zinc-400">${this.escapeHtml((item.release_date || item.first_air_date || 'N/A').substring(0,4))} • ${item.media_type === 'tv' ? 'TV Show' : 'Movie'}</p></div><button aria-label="Add" class="w-10 h-10 rounded-full bg-zinc-800 text-indigo-400 flex items-center justify-center shrink-0 border border-zinc-700"><i class="ph-bold ph-plus text-lg"></i></button>`;
+                    div.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } };
+                    div.innerHTML = `<img src="${this.escapeHtml(this.posterUrl(IMAGE_BASE_URL + item.poster_path, 'w185'))}" loading="lazy" decoding="async" alt="" class="w-12 h-16 object-cover rounded-md shadow-md"><div class="flex-1 min-w-0"><h4 class="font-bold text-sm text-white truncate">${this.escapeHtml(item.title || item.name)}</h4><p class="text-xs text-zinc-400">${this.escapeHtml((item.release_date || item.first_air_date || 'N/A').substring(0,4))} • ${item.media_type === 'tv' ? 'TV Show' : 'Movie'}</p></div><span class="w-10 h-10 rounded-full bg-zinc-800 text-indigo-400 flex items-center justify-center shrink-0 border border-zinc-700"><i class="ph-bold ph-plus text-lg"></i></span>`;
                     this.els.searchResults.appendChild(div);
                 });
             },
@@ -841,8 +886,7 @@
                     this.els.dGenres.appendChild(span);
                 });
 
-                fetch(`${BASE_URL}/${item.type === 'Movie' ? 'movie' : 'tv'}/${encodeURIComponent(item.rawId)}/credits?api_key=${TMDB_API_KEY}`)
-                    .then(res => res.json())
+                this.fetchCreditsData(item)
                     .then(data => {
                         let crewText = "";
                         if(data.crew) {
@@ -898,9 +942,9 @@
                     this.els.dRemoveBtn.classList.remove('hidden');
                 }
 
-                this.els.detailsModal.classList.remove('hidden'); this.els.detailsModal.classList.add('flex');
+                this._lastFocus = document.activeElement; this.els.detailsModal.classList.remove('hidden'); this.els.detailsModal.classList.add('flex'); const detailsCloseBtn = document.getElementById('details-close-btn'); if (detailsCloseBtn) detailsCloseBtn.focus();
             },
-            closeDetails: function() { this.els.detailsModal.classList.add('hidden'); this.els.detailsModal.classList.remove('flex'); this.activeDetailsItem = null; },
+            closeDetails: function() { this.els.detailsModal.classList.add('hidden'); this.els.detailsModal.classList.remove('flex'); this.activeDetailsItem = null; this._restoreFocus(); },
 
             addToWatchLater: function(item) {
                 if (this.watchLater.some(i => i.id === item.id) || this.watched.some(i => i.id === item.id)) { this.closeDetails(); return; }
@@ -974,17 +1018,27 @@
             },
 
             // --- ALGORITHM & BRAIN ---
+            posterUrl: function(url, size) { if (!url || typeof url !== 'string') return url; return url.replace('/t/p/w500/', '/t/p/' + size + '/'); },
             escapeHtml: function(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); },
             extractThemes: function(text) { 
                 if (typeof text !== 'string' || !text) return []; 
                 const words = text.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/); 
                 return Array.from(new Set(words.filter(w => w.length > 3 && !STOP_WORDS.has(w)))); 
             },
+            fetchCreditsData: function(item) {
+                const type = item.type === 'Movie' ? 'movie' : 'tv';
+                if (item.rawId === null || item.rawId === undefined) return fetch(`${BASE_URL}/${type}/${encodeURIComponent(item.rawId)}/credits?api_key=${TMDB_API_KEY}`).then(res => res.json());
+                const key = `${type}_${item.rawId}`;
+                if (!this._creditsCache[key]) {
+                    const p = fetch(`${BASE_URL}/${type}/${encodeURIComponent(item.rawId)}/credits?api_key=${TMDB_API_KEY}`).then(res => res.json());
+                    p.catch(() => { if (this._creditsCache[key] === p) delete this._creditsCache[key]; });
+                    this._creditsCache[key] = p;
+                }
+                return this._creditsCache[key];
+            },
             fetchAndProcessCredits: async function(item) {
-                const type = item.type === "Movie" ? "movie" : "tv";
                 try {
-                    const res = await fetch(`${BASE_URL}/${type}/${encodeURIComponent(item.rawId)}/credits?api_key=${TMDB_API_KEY}`);
-                    const data = await res.json();
+                    const data = await this.fetchCreditsData(item);
                     const crew = [];
                     if (data.crew) data.crew.filter(c => c.job === 'Director' || c.job === 'Executive Producer').forEach(d => crew.push({ id: d.id, name: d.name }));
                     if (data.cast) data.cast.slice(0, 3).forEach(c => crew.push({ id: c.id, name: c.name }));
@@ -1070,6 +1124,12 @@
 
                 const unswiped = this.rawApiData.filter(item => !this.swipedIds.has(item.id));
                 const userProfile = { genreWeights: this.genreWeights, themeWeights: this.themeWeights };
+                const preparedUserGenreVector = {}; ALL_GENRES.forEach(g => preparedUserGenreVector[g] = this.genreWeights[g] || 0);
+                const prepared = {
+                    userGenreVector: preparedUserGenreVector,
+                    userGenreNorm: Math.sqrt(Object.values(preparedUserGenreVector).reduce((a, b) => a + b * b, 0)),
+                    userThemeNorm: Math.sqrt(Object.values(this.themeWeights).reduce((a, b) => a + b * b, 0))
+                };
                 
                 const scoredData = unswiped.map(item => {
                     let score = 0; let bestMatchReason = ""; let maxSubScore = 0; let genreScore = 0;
@@ -1084,10 +1144,11 @@
                     });
                     score += genreScore;
                     
-                    const aiScore = LocalAI.contentBasedScore(item, userProfile);
+                    const itemThemes = this.extractThemes(item.description);
+                    const aiScore = LocalAI.contentBasedScore(item, userProfile, itemThemes, prepared);
                     score += aiScore;
                     
-                    let themeScore = 0; const itemThemes = this.extractThemes(item.description); let topTheme = ""; let topThemeVal = 0;
+                    let themeScore = 0; let topTheme = ""; let topThemeVal = 0;
                     itemThemes.forEach(t => {
                         if (this.themeWeights[t]) {
                             themeScore += this.themeWeights[t];
@@ -1146,18 +1207,21 @@
                     this.renderedIds.add(item.id);
                     const div = document.createElement('div');
                     div.setAttribute('data-id', item.id);
-                    div.className = "bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 flex flex-col group cursor-pointer hover:border-indigo-500 hover:shadow-[0_0_15px_rgba(79,70,229,0.2)] transition-all fade-in relative";
-                    if (!append) div.style.animationDelay = `${idx * 20}ms`;
+                    div.setAttribute('tabindex', '0');
+                    div.setAttribute('role', 'button');
+                    div.className = "bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 flex flex-col group cursor-pointer hover:border-indigo-500 hover:shadow-[0_0_15px_rgba(79,70,229,0.2)] transition-all fade-in relative focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
+                    if (!append) div.style.animationDelay = `${Math.min(idx * 20, 300)}ms`;
                     div.onclick = () => this.openDetails(item, 'feed');
+                    div.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } };
                     const isStrongMatch = item.matchReason.includes('seed') || item.matchReason.includes('train') || item.matchReason.includes('favorite') || item.matchReason.includes('AI matched');
                     div.innerHTML = `
                         ${isStrongMatch ? '<div class="absolute top-0 right-0 w-8 h-8 bg-indigo-500 rounded-bl-2xl z-10 flex items-center justify-center"><i class="ph-bold ph-brain text-white text-xs"></i></div>' : ''}
                         <div class="aspect-[2/3] bg-zinc-800 relative overflow-hidden">
-                            <img src="${this.escapeHtml(item.image)}" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
-                            <div class="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
+                            <img src="${this.escapeHtml(this.posterUrl(item.image, 'w342'))}" srcset="${this.escapeHtml(this.posterUrl(item.image, 'w342'))} 342w, ${this.escapeHtml(item.image)} 500w" sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 20vw" loading="lazy" decoding="async" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
+                            <div class="absolute top-2 left-2 bg-black/70 px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
                                 <i class="${item.type === 'Movie' ? 'ph-fill ph-film-strip' : 'ph-fill ph-television'}"></i> ${item.type === 'Movie' ? 'Movie' : 'TV'}
                             </div>
-                            <div class="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
+                            <div class="absolute bottom-2 left-2 bg-black/70 px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
                         </div>
                         <div class="p-3 flex-1 flex flex-col justify-between">
                             <div>
@@ -1194,15 +1258,18 @@
                 this.els.matchesEmpty.classList.add('hidden'); this.els.matchesGrid.classList.remove('hidden'); this.els.matchesGrid.innerHTML = '';
                 list.forEach(item => {
                     const div = document.createElement('div');
-                    div.className = "bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 flex flex-col group cursor-pointer hover:border-indigo-500 transition-colors shadow-lg fade-in";
+                    div.setAttribute('tabindex', '0');
+                    div.setAttribute('role', 'button');
+                    div.className = "bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 flex flex-col group cursor-pointer hover:border-indigo-500 transition-colors shadow-lg fade-in focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
                     div.onclick = () => this.openDetails(item, 'matches');
+                    div.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } };
                     div.innerHTML = `
                         <div class="aspect-[2/3] bg-zinc-800 relative overflow-hidden">
-                            <img src="${this.escapeHtml(item.image)}" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
-                            <div class="absolute top-2 left-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
+                            <img src="${this.escapeHtml(this.posterUrl(item.image, 'w342'))}" srcset="${this.escapeHtml(this.posterUrl(item.image, 'w342'))} 342w, ${this.escapeHtml(item.image)} 500w" sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 20vw" loading="lazy" decoding="async" alt="${this.escapeHtml(item.title)}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300" />
+                            <div class="absolute top-2 left-2 bg-black/70 px-2 py-0.5 rounded-md text-[10px] font-bold text-white border border-white/10 flex items-center gap-1">
                                 <i class="${item.type === 'Movie' ? 'ph-fill ph-film-strip' : 'ph-fill ph-television'}"></i> ${item.type === 'Movie' ? 'Movie' : 'TV'}
                             </div>
-                            <div class="absolute bottom-2 right-2 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
+                            <div class="absolute bottom-2 right-2 bg-black/70 px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-400 border border-white/10">★ ${this.escapeHtml(item.rating)}</div>
                         </div>
                         <div class="p-3">
                             <h3 class="font-bold text-sm leading-tight mb-1 line-clamp-1">${this.escapeHtml(item.title)}</h3>
